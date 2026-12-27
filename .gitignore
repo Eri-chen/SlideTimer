@@ -1,0 +1,16 @@
+*.obj
+*.pdb
+*.idb
+*.ilk
+*.exp
+*.lib
+*.user
+*.suo
+*.VC.db
+*.aps
+*.log
+*.tlog
+*.lastbuildstate
+*.exe
+.vs/
+build/
