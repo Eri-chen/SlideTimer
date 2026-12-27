@@ -2,6 +2,16 @@
 
 一个为 Windows 打造的**轻量、免安装、单文件**演示计时器：放映 PPT / WPS / PDF / HTML 时自动开始倒计时，放映结束立即归零。
 
+## 支持的系统
+
+| 项目 | 说明 |
+|---|---|
+| **已测试** | **Windows 11 专业版 64 位（build 22621）**，本机实测 |
+| **理论可运行** | Windows 10 / 11 x64（Win32 + GDI+ + 分层窗口 + COM，需桌面版 Office 才有 PowerPoint 放映联动） |
+| **未测试 / 不支持** | **macOS、Linux、Windows ARM、Wine / 兼容层均未测试，不提供跨平台支持**；32 位 Windows 未构建 |
+
+程序使用 Win32 API、GDI+ 32bpp 分层窗口与 PowerPoint COM 自动化，属于 Windows 专属实现，无法直接移植到 macOS/Linux。
+
 ## 特性
 
 1. **单文件运行**：零第三方依赖，仅调用 9 个 Windows 系统 DLL；配置存于 `%APPDATA%\SlideTimer\settings.ini`。
@@ -58,4 +68,4 @@ Copyright © 2026 chenm
 
 ## English
 
-A minimal, portable, single-file presentation timer for Windows. Auto-starts on PowerPoint / WPS / PDF / HTML fullscreen playback and resets when the show ends. ~208 KB, 9 system DLLs only, near-zero idle CPU. Released under **GPL-3.0** (Copyright © 2026 chenm).
+A minimal, portable, single-file **Windows-only** presentation timer (tested on Windows 11 x64, build 22621; macOS / Linux / ARM are untested and unsupported). Auto-starts on PowerPoint / WPS / PDF / HTML fullscreen playback and resets when the show ends. ~208 KB, 9 system DLLs only, near-zero idle CPU. Released under **GPL-3.0** (Copyright © 2026 chenm).
