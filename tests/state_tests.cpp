@@ -189,6 +189,23 @@ int main() {
     assert(g_timer.state() == slidetime::State::Running);
     assert(g_timer.Remaining().count() > 29500);  // 已重置为默认时长
 
+    // 16) 五个内置配色方案的名称与色值
+    struct ExpectedPalette { const wchar_t* name; COLORREF bg; COLORREF font; };
+    const ExpectedPalette expected[] = {
+        {L"工作学习---凝碧", RGB(0x1E, 0x2A, 0x38), RGB(0xFF, 0xFF, 0xFF)},
+        {L"庆典促销---流丹", RGB(0xC6, 0x28, 0x28), RGB(0xD4, 0xAF, 0x37)},
+        {L"商务办公---天朗", RGB(0x3B, 0x7E, 0xA1), RGB(0xFF, 0xFF, 0xFF)},
+        {L"深夜专注---玄渊", RGB(0x0F, 0x3D, 0x63), RGB(0xFF, 0xFF, 0xFF)},
+        {L"日常提醒---素映", RGB(0xF0, 0xF0, 0xF0), RGB(0xD9, 0x1E, 0x18)},
+    };
+    assert(kBuiltinCount == 5 && kCustomSchemeValue == 5);
+    for (int i = 0; i < kBuiltinCount; ++i) {
+        assert(wcscmp(kBuiltinPalettes[i].name, expected[i].name) == 0);
+        ApplyBuiltinPalette(i);
+        assert(g_cfg.app.bgColor == expected[i].bg);
+        assert(g_cfg.app.fontColor == expected[i].font);
+    }
+
     std::puts("All presentation state tests passed.");
     return 0;
 }

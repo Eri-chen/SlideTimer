@@ -43,7 +43,7 @@ static const wchar_t* kAboutText = L"SlideTimer —— 演示计时助手\r\n\r\
     L"1. 单文件运行：零第三方依赖，占用资源极少，用户自定义配置存：%APPDATA%\\SlideTimer\\settings.ini\r\n"
     L"2. 精准计时：倒计时 / 正计时，暂停 / 重置，超时显示 +mm:ss；两级提前提醒（闪烁文本/背景 + 提示音）。\r\n"
     L"3. 自动联动：PowerPoint 放映自动开始、播完立即归零；其余全屏应用（HTML / PDF / WPS 等）按「前台窗口铺满显示器」自动触发，排除桌面外壳与自身窗口。\r\n"
-    L"4. 宽限与恢复：计时启动宽限、误退恢复后接续计时均可配置。\r\n5. 外观方案：内置「实验室白」「中国红」，支持自定义方案。\r\n"
+    L"4. 宽限与恢复：计时启动宽限、误退恢复后接续计时均可配置。\r\n5. 外观方案：内置「工作学习---凝碧」「庆典促销---流丹」「商务办公---天朗」「深夜专注---玄渊」「日常提醒---素映」，支持命名方案与自定义配置。\r\n"
     L"6. 显示与操作：位置可自由拖动；扩展屏同步镜像；支持全局热键 F5–F9 与右键菜单。\r\n\r\n版权声明\r\n"
     L"版权所有 © 2026 chenm。\r\n"
     L"本软件为自由软件，依据 GNU General Public License 第 3 版（GPL-3.0）发布：允许自由使用、研究、修改与再分发，允许商业使用；"
@@ -68,14 +68,21 @@ enum {
     IDC_BTN_SCHEME_SAVE, IDC_BTN_SCHEME_DEL,
     IDC_BTN_SAVE = 1090, IDC_BTN_CANCEL, IDC_ABOUT_TEXT = 2005
 };
-static const COLORREF kDefaultFontColor = RGB(245, 247, 250), kDefaultBgColor = RGB(31, 59, 99);
+static const COLORREF kDefaultFontColor = RGB(0xFF, 0xFF, 0xFF), kDefaultBgColor = RGB(0x1E, 0x2A, 0x38);
 static const COLORREF kDefaultOvertimeFont = RGB(255, 224, 178), kDefaultOvertimeBg = RGB(230, 126, 34);
 static const COLORREF kDefaultBlinkBg = RGB(46, 204, 113);
-// 中国红（FlyClock「党政与政务 · 庄严中国红」配色）
-static const COLORREF kChinaRedFontColor = RGB(139, 0, 0), kChinaRedBgColor = RGB(255, 236, 180);
-static const COLORREF kChinaRedOvertimeFont = RGB(192, 58, 44), kChinaRedOvertimeBg = RGB(255, 255, 255);
-static const COLORREF kChinaRedBlinkBg = RGB(255, 215, 0);
 static const int kDefaultBgOpacity = 80;
+// 内置配色方案：背景色与数字色按场景指定；超时/闪烁色沿用统一默认色
+struct BuiltinPalette { const wchar_t* name; COLORREF bgColor; COLORREF fontColor; };
+static const BuiltinPalette kBuiltinPalettes[] = {
+    {L"工作学习---凝碧", RGB(0x1E, 0x2A, 0x38), RGB(0xFF, 0xFF, 0xFF)},
+    {L"庆典促销---流丹", RGB(0xC6, 0x28, 0x28), RGB(0xD4, 0xAF, 0x37)},
+    {L"商务办公---天朗", RGB(0x3B, 0x7E, 0xA1), RGB(0xFF, 0xFF, 0xFF)},
+    {L"深夜专注---玄渊", RGB(0x0F, 0x3D, 0x63), RGB(0xFF, 0xFF, 0xFF)},
+    {L"日常提醒---素映", RGB(0xF0, 0xF0, 0xF0), RGB(0xD9, 0x1E, 0x18)},
+};
+static const int kBuiltinCount = sizeof(kBuiltinPalettes) / sizeof(kBuiltinPalettes[0]);
+static const int kCustomSchemeValue = kBuiltinCount;  // AppearanceScheme 中「自定义配置」的取值
 struct Appearance {  // Config 与命名方案共用的外观参数集合
     COLORREF fontColor = kDefaultFontColor, overtimeFont = kDefaultOvertimeFont;
     COLORREF blinkBg = kDefaultBlinkBg, bgColor = kDefaultBgColor, overtimeBg = kDefaultOvertimeBg;
@@ -95,7 +102,7 @@ struct Config {
     int hotkeyMirror = VK_F8, hotkeySettings = VK_F9;
     bool autoDetectFullscreen = true;
     int startGraceSec = 0, falseExitGraceSec = 15;  // 启动宽限 / 假退出恢复窗口（秒）
-    int scheme = 0, savedSchemeSlot = 0;            // scheme: 0实验室白 1中国红 2自定义
+    int scheme = 0, savedSchemeSlot = 0;            // scheme: 0..kBuiltinCount-1 内置方案，kCustomSchemeValue 自定义
     Appearance app;
     bool mirrorOnExtended = true;
     std::wstring iniPath;
@@ -240,7 +247,7 @@ static std::vector<IniField> SettingsFields(Config& a) {
         INI_I(L"HotkeyReset", hotkeyReset, VK_F6, NL, NH), INI_I(L"HotkeyMode", hotkeyMode, VK_F7, NL, NH),
         INI_I(L"HotkeyMirror", hotkeyMirror, VK_F8, NL, NH), INI_I(L"HotkeySettings", hotkeySettings, VK_F9, NL, NH),
         INI_I(L"StartGraceSec", startGraceSec, 0, 0, 30), INI_I(L"FalseExitGraceSec", falseExitGraceSec, 15, 0, 300),
-        INI_I(L"AppearanceScheme", scheme, 0, 0, 2), INI_I(L"ActiveSavedScheme", savedSchemeSlot, 0, 0, 50),
+        INI_I(L"AppearanceScheme", scheme, 0, 0, kCustomSchemeValue), INI_I(L"ActiveSavedScheme", savedSchemeSlot, 0, 0, 50),
         INI_B(L"MirrorOnExtended", mirrorOnExtended, 1),
     };
 }
@@ -295,8 +302,9 @@ static void LoadConfig() {
     g_cfg.iniPath = dir + kIniName;
     LoadFields(L"Settings", SettingsFields(g_cfg));
     LoadFields(L"Settings", AppearanceFields(g_cfg.app));
-    // 旧版 scheme=1 为「自定义配置」，新版为 2；按配置版本迁移，避免误判为「中国红」
-    if (IniInt(L"Settings", L"SchemeVersion", 1) < 2 && g_cfg.scheme == 1) g_cfg.scheme = 2;
+    // v1/v2 内置的「实验室白」「中国红」已移除：旧配置统一转为「自定义配置」，保留原有外观颜色
+    int ver = IniInt(L"Settings", L"SchemeVersion", 0);
+    if (ver >= 1 && ver < 3 && g_cfg.scheme < kCustomSchemeValue) g_cfg.scheme = kCustomSchemeValue;
     g_cfg.autoDetectFullscreen = true;  // 全屏/PPT 自动计时始终生效
     if (g_cfg.blinkShowMs + g_cfg.blinkHideMs < 100) g_cfg.blinkShowMs = 500;
     g_timer.SetDurationMs(static_cast<long long>(g_cfg.durationSec) * 1000);
@@ -307,16 +315,16 @@ static void SaveConfig() {
     SaveFields(L"Settings", SettingsFields(g_cfg));
     SaveFields(L"Settings", AppearanceFields(g_cfg.app));
     WriteInt(L"AutoDetectFullscreen", g_cfg.autoDetectFullscreen ? 1 : 0);
-    WriteInt(L"SchemeVersion", 2);
+    WriteInt(L"SchemeVersion", 3);
 }
-static void ApplyBuiltinPalette(int scheme) {  // 0 = 实验室白, 1 = 中国红
+static void ApplyBuiltinPalette(int scheme) {
+    const BuiltinPalette& p = kBuiltinPalettes[std::max(0, std::min(kBuiltinCount - 1, scheme))];
     Appearance& a = g_cfg.app;
-    bool red = scheme == 1;
-    a.fontColor = red ? kChinaRedFontColor : kDefaultFontColor;
-    a.overtimeFont = red ? kChinaRedOvertimeFont : kDefaultOvertimeFont;
-    a.bgColor = red ? kChinaRedBgColor : kDefaultBgColor;
-    a.overtimeBg = red ? kChinaRedOvertimeBg : kDefaultOvertimeBg;
-    a.blinkBg = red ? kChinaRedBlinkBg : kDefaultBlinkBg;
+    a.bgColor = p.bgColor;
+    a.fontColor = p.fontColor;
+    a.overtimeFont = kDefaultOvertimeFont;
+    a.overtimeBg = kDefaultOvertimeBg;
+    a.blinkBg = kDefaultBlinkBg;
 }
 static void ApplyVisualConfig() {
     // 圆角与透明度由 UpdateLayeredWindow 逐像素 Alpha 实现，避免 1-bit 硬边缘锯齿
@@ -792,18 +800,18 @@ static void ShowPage(HWND page) {
     ShowWindow(g_pageAppearance, page == g_pageAppearance ? SW_SHOW : SW_HIDE);
     ShowWindow(g_pageAbout, page == g_pageAbout ? SW_SHOW : SW_HIDE);
 }
-// 配色方案下拉：实验室白(0)、中国红(1)、命名方案(2..N+1)、自定义配置(N+2)
-static int SchemeCustomIndex() { return 2 + static_cast<int>(g_savedSchemes.size()); }
+// 配色方案下拉：内置方案(0..kBuiltinCount-1)、命名方案(kBuiltinCount..kBuiltinCount+N-1)、自定义配置(kBuiltinCount+N)
+static int SchemeCustomIndex() { return kBuiltinCount + static_cast<int>(g_savedSchemes.size()); }
 static int SchemeSelectionFromConfig() {
     if (g_cfg.savedSchemeSlot > 0 && g_cfg.savedSchemeSlot <= static_cast<int>(g_savedSchemes.size()))
-        return 1 + g_cfg.savedSchemeSlot;
-    return g_cfg.scheme <= 1 ? g_cfg.scheme : SchemeCustomIndex();
+        return kBuiltinCount + g_cfg.savedSchemeSlot - 1;
+    return g_cfg.scheme < kCustomSchemeValue ? g_cfg.scheme : SchemeCustomIndex();
 }
 static void RefreshSchemeCombo(HWND page, int selectIndex = -1) {
     HWND cmb = GetDlgItem(page, IDC_CMB_SCHEME);
     SendMessageW(cmb, CB_RESETCONTENT, 0, 0);
-    SendMessageW(cmb, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"实验室白"));
-    SendMessageW(cmb, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"中国红"));
+    for (const auto& p : kBuiltinPalettes)
+        SendMessageW(cmb, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(p.name));
     for (const auto& s : g_savedSchemes)
         SendMessageW(cmb, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(s.name.c_str()));
     SendMessageW(cmb, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"自定义配置"));
@@ -828,13 +836,13 @@ static void RefreshAppearancePreview(HWND page) {
 static void ApplyAppearanceFromControls(HWND page) {
     int sel = ComboSel(page, IDC_CMB_SCHEME);
     int customIdx = SchemeCustomIndex();
-    if (sel == 0 || sel == 1) {
+    if (sel >= 0 && sel < kBuiltinCount) {
         g_cfg.scheme = sel;
         g_cfg.savedSchemeSlot = 0;
         ApplyBuiltinPalette(sel);
     } else {
-        g_cfg.scheme = 2;
-        g_cfg.savedSchemeSlot = sel >= 2 && sel < customIdx ? sel - 1 : 0;
+        g_cfg.scheme = kCustomSchemeValue;
+        g_cfg.savedSchemeSlot = sel >= kBuiltinCount && sel < customIdx ? sel - kBuiltinCount + 1 : 0;
     }
     Appearance& a = g_cfg.app;
     a.fixedWindow = IsChecked(page, IDC_CHK_FIXEDWIN);
@@ -988,7 +996,7 @@ static void CreateSettingsPages(HWND hwnd) {
     for (const CheckDef& c : kBasicChecks) AddCheck(g_pageBasic, c.id, c.x, c.y, c.label, g_cfg.*(c.val));
     CreateUiCtrl(0, L"STATIC", L"配色方案：", WS_CHILD | WS_VISIBLE, 16, 22, 90, 22, g_pageAppearance, 2101);
     CreateUiCtrl(0, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_TABSTOP,
-                 16, 52, 160, 120, g_pageAppearance, IDC_CMB_SCHEME);
+                 16, 52, 210, 150, g_pageAppearance, IDC_CMB_SCHEME);
     for (const ColorBtnDef& b : kColorButtons)
         CreateUiCtrl(0, L"BUTTON", b.label, WS_CHILD | WS_VISIBLE | BS_OWNERDRAW | WS_TABSTOP,
                      b.x, b.y, b.w, b.h, g_pageAppearance, b.id);
@@ -1058,15 +1066,15 @@ static void OnSaveClicked(HWND hwnd) {
 static void OnSchemeSelChange() {
     int sel = ComboSel(g_pageAppearance, IDC_CMB_SCHEME);
     int customIdx = SchemeCustomIndex();
-    if (sel == 0 || sel == 1) {
+    if (sel >= 0 && sel < kBuiltinCount) {
         ApplyBuiltinPalette(sel);
         SetSlider(g_pageAppearance, IDC_SLIDER_BG, kDefaultBgOpacity);
         SetSlider(g_pageAppearance, IDC_SLIDER_TEXT, 100);
         SetWindowTextW(GetDlgItem(g_pageAppearance, IDC_LBL_BG), L"80");
         SetWindowTextW(GetDlgItem(g_pageAppearance, IDC_LBL_TEXT), L"100");
         InvalidateRect(g_pageAppearance, nullptr, TRUE);
-    } else if (sel >= 2 && sel < customIdx) {
-        ApplySchemeToControls(g_savedSchemes[sel - 2], g_pageAppearance);
+    } else if (sel >= kBuiltinCount && sel < customIdx) {
+        ApplySchemeToControls(g_savedSchemes[sel - kBuiltinCount], g_pageAppearance);
     }
     RefreshAppearancePreview(g_pageAppearance);
     ApplyAppearanceFromControls(g_pageAppearance);
@@ -1088,17 +1096,17 @@ static void OnSchemeSave(HWND hwnd) {
     SaveSavedSchemes();
     int index = existing >= 0 ? existing : static_cast<int>(g_savedSchemes.size()) - 1;
     g_cfg.savedSchemeSlot = index + 1;
-    g_cfg.scheme = 2;
-    RefreshSchemeCombo(g_pageAppearance, 2 + index);
+    g_cfg.scheme = kCustomSchemeValue;
+    RefreshSchemeCombo(g_pageAppearance, kBuiltinCount + index);
     ApplyAppearanceFromControls(g_pageAppearance);
     SaveConfig();
 }
 static void OnSchemeDelete(HWND hwnd) {
     int sel = ComboSel(g_pageAppearance, IDC_CMB_SCHEME);
-    if (sel < 2 || sel >= SchemeCustomIndex()) return;
-    std::wstring msg = L"确定删除方案「" + g_savedSchemes[sel - 2].name + L"」？";
+    if (sel < kBuiltinCount || sel >= SchemeCustomIndex()) return;
+    std::wstring msg = L"确定删除方案「" + g_savedSchemes[sel - kBuiltinCount].name + L"」？";
     if (MessageBoxW(hwnd, msg.c_str(), L"删除方案", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
-    g_savedSchemes.erase(g_savedSchemes.begin() + (sel - 2));
+    g_savedSchemes.erase(g_savedSchemes.begin() + (sel - kBuiltinCount));
     SaveSavedSchemes();
     g_cfg.savedSchemeSlot = 0;
     g_cfg.scheme = 0;

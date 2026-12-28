@@ -1,0 +1,22 @@
+name: 功能建议
+description: 提出新功能或使用场景改进
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: scene
+    attributes:
+      label: 使用场景
+      description: 在什么场合遇到这个问题？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: alt
+    attributes:
+      label: 替代方案或现有 workaround（可选）

@@ -1,6 +1,18 @@
 # SlideTimer —— 演示计时助手
 
-一个为 Windows 打造的**轻量、免安装、单文件**演示计时器：放映 PPT / WPS / PDF / HTML 时自动开始倒计时，放映结束立即归零。
+**答辩 / 授课 / 会议时，PPT 一放映就自动倒计时、播完立即归零；约 208 KB 单文件、免安装、静止 CPU ≈0。仅支持 Windows x64（实测 Windows 11 64 位）。**
+
+[![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0078D4.svg)](#支持的系统)
+[![Latest Release](https://img.shields.io/github/v/release/Eri-chen/SlideTimer?label=release)](https://github.com/Eri-chen/SlideTimer/releases/latest)
+
+## 下载
+
+- **免安装单文件**：[SlideTimer.exe](https://github.com/Eri-chen/SlideTimer/releases/latest/download/SlideTimer.exe)（约 208 KB，仅 9 个系统 DLL）
+- **哈希校验**：[SHA256SUMS.txt](https://github.com/Eri-chen/SlideTimer/releases/latest/download/SHA256SUMS.txt)；在 PowerShell 中运行 `Get-FileHash .\SlideTimer.exe -Algorithm SHA256` 比对
+- 配置保存在 `%APPDATA%\SlideTimer\settings.ini`，删除 exe 即完成卸载
+
+![SlideTimer 演示：自动计时、五套场景配色、自定义与命名方案](docs/demo.gif)
 
 ## 支持的系统
 
@@ -18,7 +30,7 @@
 2. **精准计时**：倒计时 / 正计时，暂停 / 重置，超时显示 `+mm:ss`；两级提前提醒（闪烁文本/背景 + 提示音）。
 3. **自动联动**：PowerPoint 放映自动开始、播完立即归零；其余全屏应用（HTML / PDF / WPS 等）按「前台窗口铺满显示器」自动触发，排除桌面外壳与自身窗口。
 4. **宽限与恢复**：计时启动宽限、误退恢复后接续计时均可配置。
-5. **外观方案**：内置「实验室白」「中国红」，支持自定义与命名方案（另存/删除/一键切换）。
+5. **外观方案**：内置「工作学习---凝碧」「庆典促销---流丹」「商务办公---天朗」「深夜专注---玄渊」「日常提醒---素映」5 套场景配色，支持自定义与命名方案（另存/删除/一键切换）。
 6. **显示与操作**：位置可自由拖动；扩展屏同步镜像；背景与文字透明度独立可调；支持全局热键 F5–F9 与右键菜单。
 
 ## 性能
@@ -69,3 +81,5 @@ Copyright © 2026 chenm
 ## English
 
 A minimal, portable, single-file **Windows-only** presentation timer (tested on Windows 11 x64, build 22621; macOS / Linux / ARM are untested and unsupported). Auto-starts on PowerPoint / WPS / PDF / HTML fullscreen playback and resets when the show ends. ~208 KB, 9 system DLLs only, near-zero idle CPU. Released under **GPL-3.0** (Copyright © 2026 chenm).
+
+[Download latest release](https://github.com/Eri-chen/SlideTimer/releases/latest) · [SHA256SUMS.txt](https://github.com/Eri-chen/SlideTimer/releases/latest/download/SHA256SUMS.txt)

@@ -112,6 +112,8 @@ int wmain() {
     }
     bool aboutOk = pageAbout && IsWindowVisible(pageAbout) &&
         wcsstr(about, L"1. 单文件运行") && wcsstr(about, L"6. 显示与操作") &&
+        wcsstr(about, L"工作学习---凝碧") && wcsstr(about, L"日常提醒---素映") &&
+        !wcsstr(about, L"实验室白") && !wcsstr(about, L"中国红") &&
         wcsstr(about, L"版权所有 © 2026 chenm") && wcsstr(about, L"GPL-3.0") &&
         !wcsstr(about, L"禁止任何商业使用") && !wcsstr(about, L"参考说明");
     printf("about_visible=%d about_ok=%d\n",
@@ -133,6 +135,25 @@ int wmain() {
            TabCtrl_GetCurSel(tab));
     bool sliderOk = bgPos == IniInt(L"BgOpacity", 80) && txtPos == IniInt(L"TextOpacity", 100);
 
+    // 配色方案下拉：5 个内置方案 + 命名方案 + 自定义配置
+    HWND cmbScheme = GetDlgItem(pageAppearance, 1050);
+    const wchar_t* kBuiltinNames[5] = {
+        L"工作学习---凝碧", L"庆典促销---流丹", L"商务办公---天朗",
+        L"深夜专注---玄渊", L"日常提醒---素映"
+    };
+    int schemeCount = cmbScheme ? static_cast<int>(SendMessageW(cmbScheme, CB_GETCOUNT, 0, 0)) : 0;
+    bool schemeOk = schemeCount >= 6;
+    for (int i = 0; i < 5 && schemeOk; ++i) {
+        wchar_t s[128] = {0};
+        SendMessageW(cmbScheme, CB_GETLBTEXT, i, reinterpret_cast<LPARAM>(s));
+        schemeOk = wcscmp(s, kBuiltinNames[i]) == 0;
+    }
+    wchar_t lastScheme[128] = {0};
+    if (schemeCount > 0)
+        SendMessageW(cmbScheme, CB_GETLBTEXT, schemeCount - 1, reinterpret_cast<LPARAM>(lastScheme));
+    schemeOk = schemeOk && wcscmp(lastScheme, L"自定义配置") == 0;
+    printf("scheme_count=%d scheme_ok=%d\n", schemeCount, schemeOk ? 1 : 0);
+
     // 关闭设置并退出程序
     SendMessageW(settings, WM_CLOSE, 0, 0);
     Sleep(200);
@@ -145,7 +166,7 @@ int wmain() {
 
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
-    bool pass = tabCount == 3 && durOk && aboutOk && sliderOk && iniSame;
+    bool pass = tabCount == 3 && durOk && aboutOk && sliderOk && schemeOk && iniSame;
     printf("RESULT=%s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 9;
 }
