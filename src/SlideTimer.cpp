@@ -40,7 +40,7 @@ static const wchar_t* kPageClass = L"SlideTimerPage";
 static const wchar_t* kNameClass = L"SlideTimerNameDlg";
 static const wchar_t* kIniName = L"\\settings.ini";
 static const wchar_t* kAboutText = L"SlideTimer —— 演示计时助手\r\n\r\n功能介绍\r\n"
-    L"1. 单文件运行：零第三方依赖，占用资源极少，用户自定义配置存：%APPDATA%\\SlideTimer\\settings.ini\r\n"
+    L"1. 单文件运行：零第三方依赖，占用资源极少，用户个性化配置 settings.ini 保存在 EXE 同目录，可随程序一起拷贝迁移。\r\n"
     L"2. 精准计时：倒计时 / 正计时，暂停 / 重置，超时显示 +mm:ss；两级提前提醒（闪烁文本/背景 + 提示音）。\r\n"
     L"3. 自动联动：PowerPoint 放映自动开始、播完立即归零；其余全屏应用（HTML / PDF / WPS 等）按「前台窗口铺满显示器」自动触发，排除桌面外壳与自身窗口。\r\n"
     L"4. 宽限与恢复：计时启动宽限、误退恢复后接续计时均可配置。\r\n5. 外观方案：内置「工作学习---凝碧」「庆典促销---流丹」「商务办公---天朗」「深夜专注---玄渊」「日常提醒---素映」，支持命名方案与自定义配置。\r\n"
@@ -293,13 +293,66 @@ static void SaveSavedSchemes() {
         SaveFields(sec.c_str(), AppearanceFields(g_savedSchemes[i].app));
     }
 }
-static void LoadConfig() {
+static std::wstring ExeDir() {
+    wchar_t path[MAX_PATH] = {0};
+    DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
+    std::wstring full(n > 0 && n < MAX_PATH ? path : L"");
+    size_t slash = full.find_last_of(L"\\/");
+    return slash == std::wstring::npos ? L"." : full.substr(0, slash);
+}
+static std::wstring LegacyIniDir() {
     wchar_t appData[MAX_PATH] = {0};
     DWORD n = GetEnvironmentVariableW(L"APPDATA", appData, MAX_PATH);
     if (n == 0 || n >= MAX_PATH) GetCurrentDirectoryW(MAX_PATH, appData);
-    std::wstring dir = std::wstring(appData) + L"\\SlideTimer";
-    CreateDirectoryW(dir.c_str(), nullptr);
-    g_cfg.iniPath = dir + kIniName;
+    return std::wstring(appData) + L"\\SlideTimer";
+}
+static bool CopyIniFile(const std::wstring& src, const std::wstring& dst) {
+    HANDLE sf = CreateFileW(src.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (sf == INVALID_HANDLE_VALUE) return false;
+    HANDLE df = CreateFileW(dst.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (df == INVALID_HANDLE_VALUE) { CloseHandle(sf); return false; }
+    char buf[4096] = {};
+    DWORD rd = 0;
+    bool ok = true;
+    while (ReadFile(sf, buf, sizeof(buf), &rd, nullptr) && rd > 0) {
+        DWORD off = 0;
+        while (off < rd) {
+            DWORD wr = 0;
+            if (!WriteFile(df, buf + off, rd - off, &wr, nullptr) || wr == 0) { ok = false; break; }
+            off += wr;
+        }
+        if (!ok) break;
+    }
+    CloseHandle(sf);
+    CloseHandle(df);
+    if (!ok) DeleteFileW(dst.c_str());  // 只清理本次新建的半截文件
+    return ok;
+}
+static void InitIniPath() {
+    const std::wstring localIni = ExeDir() + kIniName;
+    const std::wstring legacyDir = LegacyIniDir();
+    const std::wstring legacyIni = legacyDir + kIniName;
+    bool hasLocal = GetFileAttributesW(localIni.c_str()) != INVALID_FILE_ATTRIBUTES;
+    bool hasLegacy = GetFileAttributesW(legacyIni.c_str()) != INVALID_FILE_ATTRIBUTES;
+    if (hasLocal) { g_cfg.iniPath = localIni; return; }
+    if (hasLegacy) {
+        if (CopyIniFile(legacyIni, localIni)) { g_cfg.iniPath = localIni; return; }
+        CreateDirectoryW(legacyDir.c_str(), nullptr);
+        g_cfg.iniPath = legacyIni;  // EXE 目录不可写，沿用旧配置
+        return;
+    }
+    HANDLE probe = CreateFileW(localIni.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+                               CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (probe != INVALID_HANDLE_VALUE) {
+        CloseHandle(probe);
+        g_cfg.iniPath = localIni;  // 全新安装：配置随 EXE 走
+    } else {
+        CreateDirectoryW(legacyDir.c_str(), nullptr);
+        g_cfg.iniPath = legacyIni;  // EXE 目录不可写：回退 %APPDATA%
+    }
+}
+static void LoadConfig() {
+    InitIniPath();
     LoadFields(L"Settings", SettingsFields(g_cfg));
     LoadFields(L"Settings", AppearanceFields(g_cfg.app));
     // v1/v2 内置的「实验室白」「中国红」已移除：旧配置统一转为「自定义配置」，保留原有外观颜色
@@ -1374,7 +1427,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
         DEFAULT_PITCH | FF_DONTCARE, L"Microsoft YaHei UI");
     g_uiWhiteBrush = CreateSolidBrush(RGB(255, 255, 255));
     LoadConfig();
-    if (GetFileAttributesW(g_cfg.iniPath.c_str()) == INVALID_FILE_ATTRIBUTES) SaveConfig();
+    WIN32_FILE_ATTRIBUTE_DATA fad = {};
+    if (!GetFileAttributesExW(g_cfg.iniPath.c_str(), GetFileExInfoStandard, &fad) ||
+        (fad.nFileSizeLow == 0 && fad.nFileSizeHigh == 0)) SaveConfig();
     InitIcc();
     const struct { const wchar_t* name; WNDPROC proc; HBRUSH bg; } kClasses[] = {
         {kMainClass, MainProc, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH))},

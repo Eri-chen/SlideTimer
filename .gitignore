@@ -12,6 +12,7 @@
 *.tlog
 *.lastbuildstate
 *.exe
+settings.ini
 .vs/
 build/
 

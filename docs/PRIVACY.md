@@ -20,11 +20,11 @@ SlideTimer 是一款仅在本地运行的 Windows x64 演示计时器。SlideTim
 
 ### 本地保存的配置
 
-SlideTimer 将用户设置的计时时长、提醒、热键、外观配色与命名方案保存在本机 `%APPDATA%\SlideTimer\settings.ini`。该文件只保存在用户自己的设备上，不上传、不共享。用户可以随时删除该文件以清除全部配置（程序下次启动时会重新生成默认配置）。
+SlideTimer 将用户设置的计时时长、提醒、热键、外观配色与命名方案保存在本机 EXE 同目录的 `settings.ini`，方便用户随程序一起拷贝迁移。若 EXE 所在目录不可写，配置会保存在 `%APPDATA%\SlideTimer\settings.ini`。旧版保存在 `%APPDATA%\SlideTimer\settings.ini` 的配置会在首次运行时自动复制到 EXE 同目录，旧文件保留作备份。这些文件只保存在用户自己的设备上，不上传、不共享。用户可以随时删除配置文件以清除全部配置（程序下次启动时会重新生成默认配置）。
 
 ### 用户控制与数据删除
 
-SlideTimer 不提供云端账户或云端数据，因此不存在线上数据删除流程。用户卸载应用即可停止全部本地读取；删除 `%APPDATA%\SlideTimer\settings.ini` 即可清除全部本地配置。
+SlideTimer 不提供云端账户或云端数据，因此不存在线上数据删除流程。用户卸载应用即可停止全部本地读取；删除 EXE 同目录的 `settings.ini`（或回退路径下的 `%APPDATA%\SlideTimer\settings.ini`、迁移前保留的旧备份）即可清除全部本地配置。
 
 ### 共享、保留与儿童隐私
 
@@ -56,11 +56,11 @@ To automatically start timing when a presentation begins, SlideTimer reads the f
 
 ### Local settings
 
-SlideTimer stores user-configured duration, alerts, hotkeys, appearance, and named schemes in `%APPDATA%\SlideTimer\settings.ini` on the user's own device. This file is never uploaded or shared. Users may delete this file at any time to clear all settings; default settings are recreated on the next launch.
+SlideTimer stores user-configured duration, alerts, hotkeys, appearance, and named schemes in `settings.ini` next to the executable on the user's own device, so the settings can travel with the app. If that folder is not writable, the file is stored in `%APPDATA%\SlideTimer\settings.ini` instead. Settings from an older version in `%APPDATA%\SlideTimer\settings.ini` are copied to the executable folder on first run, with the old file kept as a backup. These files are never uploaded or shared. Users may delete the settings file at any time to clear all settings; default settings are recreated on the next launch.
 
 ### User control and deletion
 
-SlideTimer has no online account or cloud storage, so there is no online data deletion process. Uninstalling the app stops all local reading; deleting `%APPDATA%\SlideTimer\settings.ini` removes all local settings.
+SlideTimer has no online account or cloud storage, so there is no online data deletion process. Uninstalling the app stops all local reading; deleting `settings.ini` next to the executable (or the fallback `%APPDATA%\SlideTimer\settings.ini` and the preserved legacy backup) removes all local settings.
 
 ### Sharing, retention, and children's privacy
 

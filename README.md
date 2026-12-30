@@ -10,7 +10,8 @@
 
 - **免安装单文件**：[SlideTimer.exe](https://github.com/Eri-chen/SlideTimer/releases/latest/download/SlideTimer.exe)（约 208 KB，仅 9 个系统 DLL）
 - **哈希校验**：[SHA256SUMS.txt](https://github.com/Eri-chen/SlideTimer/releases/latest/download/SHA256SUMS.txt)；在 PowerShell 中运行 `Get-FileHash .\SlideTimer.exe -Algorithm SHA256` 比对
-- 配置保存在 `%APPDATA%\SlideTimer\settings.ini`，删除 exe 即完成卸载
+- 个性化配置 `settings.ini` 保存在 EXE 同目录，随程序一起拷贝即可跨系统迁移；若 EXE 所在目录不可写（如受保护目录），自动回退到 `%APPDATA%\SlideTimer\settings.ini`
+- 旧版 `%APPDATA%\SlideTimer\settings.ini` 会在首次运行时自动复制迁移到 EXE 同目录，旧文件保留作备份；删除 EXE 与同目录 `settings.ini` 即完成卸载
 
 ![SlideTimer 演示：自动计时、五套场景配色、自定义与命名方案](docs/demo.gif)
 
@@ -26,7 +27,7 @@
 
 ## 特性
 
-1. **单文件运行**：零第三方依赖，仅调用 9 个 Windows 系统 DLL；配置存于 `%APPDATA%\SlideTimer\settings.ini`。
+1. **单文件运行**：零第三方依赖，仅调用 9 个 Windows 系统 DLL；个性化配置 `settings.ini` 与 EXE 同目录，拷走程序即带走配置。
 2. **精准计时**：倒计时 / 正计时，暂停 / 重置，超时显示 `+mm:ss`；两级提前提醒（闪烁文本/背景 + 提示音）。
 3. **自动联动**：PowerPoint 放映自动开始、播完立即归零；其余全屏应用（HTML / PDF / WPS 等）按「前台窗口铺满显示器」自动触发，排除桌面外壳与自身窗口。
 4. **宽限与恢复**：计时启动宽限、误退恢复后接续计时均可配置。

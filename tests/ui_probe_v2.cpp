@@ -8,9 +8,12 @@
 #include <vector>
 
 static std::wstring IniPath() {
-    wchar_t appData[MAX_PATH] = {0};
-    GetEnvironmentVariableW(L"APPDATA", appData, MAX_PATH);
-    return std::wstring(appData) + L"\\SlideTimer\\settings.ini";
+    wchar_t path[MAX_PATH] = {0};
+    DWORD n = GetModuleFileNameW(nullptr, path, MAX_PATH);
+    std::wstring full(n > 0 && n < MAX_PATH ? path : L"");
+    size_t slash = full.find_last_of(L"\\/");
+    std::wstring dir = slash == std::wstring::npos ? L"." : full.substr(0, slash);
+    return dir + L"\\settings.ini";
 }
 
 static std::vector<BYTE> ReadFileBytes(const std::wstring& path) {
@@ -35,9 +38,6 @@ int wmain() {
     icc.dwICC = ICC_TAB_CLASSES;
     InitCommonControlsEx(&icc);
 
-    std::vector<BYTE> iniBefore = ReadFileBytes(IniPath());
-    printf("ini_before=%zu bytes\n", iniBefore.size());
-
     const wchar_t* exe = L"SlideTimer.exe";  // 在仓库根目录运行
     STARTUPINFOW si = {};
     PROCESS_INFORMATION pi = {};
@@ -52,6 +52,11 @@ int wmain() {
         Sleep(100);
     }
     if (!main) { printf("main not found\n"); TerminateProcess(pi.hProcess, 0); return 2; }
+
+    // 主窗出现后，EXE 同目录的 settings.ini 应已就绪
+    std::vector<BYTE> iniBefore = ReadFileBytes(IniPath());
+    bool iniCreated = !iniBefore.empty();
+    printf("ini_before=%zu bytes created=%d\n", iniBefore.size(), iniCreated ? 1 : 0);
 
     // 主窗位置：右上角留边（与原版一致的几何断言）
     RECT wr = {};
@@ -166,7 +171,7 @@ int wmain() {
 
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
-    bool pass = tabCount == 3 && durOk && aboutOk && sliderOk && schemeOk && iniSame;
+    bool pass = iniCreated && tabCount == 3 && durOk && aboutOk && sliderOk && schemeOk && iniSame;
     printf("RESULT=%s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 9;
 }

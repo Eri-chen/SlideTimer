@@ -10,7 +10,7 @@
 
 ## 提交前检查
 
-1. `settings.ini` 的键名、格式、默认值与 clamp 范围保持兼容；`[Settings]` 与 `[CustomSchemeN]` 共用 `AppearanceFields()`。
+1. `settings.ini` 默认位于 EXE 同目录（目录不可写时回退 `%APPDATA%\SlideTimer\settings.ini`），键名、格式、默认值与 clamp 范围保持兼容；`[Settings]` 与 `[CustomSchemeN]` 共用 `AppearanceFields()`。
 2. 渲染缓存签名必须覆盖所有影响像素的因子（文本、闪烁、超时、宽高、外观版本），否则改外观不会刷新。
 3. 内置「功能介绍」页的版权文案必须与 GPL-3.0 一致。
 4. 仅支持 Windows x64，不引入第三方 DLL 依赖。
